@@ -9,6 +9,7 @@ import json
 import logging
 import os
 from pathlib import Path
+from typing import Literal
 
 from pydantic import BaseModel, Field
 
@@ -31,6 +32,13 @@ class GatewayConfig(BaseModel):
     """Top-level configuration for the Research Gateway."""
 
     institution: InstitutionConfig = Field(default_factory=InstitutionConfig)
+    access_mode: Literal["auto", "sso"] = "auto"
+
+    @property
+    def polimi_proxy(self) -> bool:
+        return self.access_mode == "auto" and self.institution.name.strip().casefold() in (
+            "polimi", "politecnico di milano",
+        )
     data_dir: str = str(DEFAULT_DATA_DIR)
     rate_limit_seconds: float = 1.0
     max_content_length: int = 100_000  # ~100k chars for Claude context

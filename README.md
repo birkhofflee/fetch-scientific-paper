@@ -4,6 +4,9 @@ An MCP (Model Context Protocol) server that enables Claude to access **paywalled
 
 > **How it works:** When you ask Claude to find or read a paper, this tool authenticates to journal portals using your university credentials (via a browser popup), then fetches the full text of papers you have institutional access to.
 
+> [!TIP]
+> **Politecnico di Milano:** To use the university proxy instead of browser login, set `POLIMI_PROXY_USER` and `POLIMI_PROXY_PASSWORD` in the MCP server’s environment, then call `configure_institution(name="Politecnico di Milano")` once. The gateway uses the proxy for sites listed in [Polimi’s proxy configuration](http://wpad.polimi.it/wpad.dat).
+
 ## Supported Portals
 
 | Portal | Key | Publisher |
@@ -28,7 +31,7 @@ An MCP (Model Context Protocol) server that enables Claude to access **paywalled
 ### 1. Install Dependencies
 
 ```bash
-cd claude-tool-research
+cd claude-research-gateway
 uv sync
 ```
 

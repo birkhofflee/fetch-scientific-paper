@@ -26,7 +26,7 @@ from browser_auth import BrowserAuthenticator, EZProxyAuthenticator
 from config import GatewayConfig, load_config, save_config, InstitutionConfig
 from content_extractor import ContentExtractor
 from paper_fetcher import PaperFetcher
-from portals import PORTALS, get_portal, list_portal_names
+from portals import PORTALS, PortalConfig, get_portal, list_portal_names
 from session_manager import SessionManager
 
 # ──────────────────────── Logging ────────────────────────
@@ -106,9 +106,8 @@ async def list_portals() -> str:
         lines.append(f"{name:<30} {key:<12} {status:<15} {age}")
 
     lines.append("")
-    lines.append(
-        "💡 Use `authenticate_portal` with a portal key to log in."
-    )
+    lines.append("Polimi proxy mode: search and fetch do not require a browser session."
+                 if config.polimi_proxy else "Use `authenticate_portal` with a portal key to log in.")
 
     if config.institution.name:
         lines.append(f"\n🏛️  Institution: {config.institution.name}")
@@ -239,7 +238,7 @@ async def search_papers(
     if not portal:
         return f"❌ Unknown portal: '{portal_key}'"
 
-    if not sessions.has_session(portal_key):
+    if not config.polimi_proxy and not sessions.has_session(portal_key):
         return (
             f"❌ Not authenticated to {portal.name}.\n"
             f"Use `authenticate_portal('{portal_key}')` first."
@@ -284,7 +283,7 @@ async def search_papers(
 
 @mcp.tool()
 async def fetch_paper(
-    portal_key: str,
+    portal_key: str = "",
     doi: str = "",
     url: str = "",
 ) -> str:
@@ -311,7 +310,7 @@ async def fetch_paper(
         if detected:
             portal_key = detected
 
-    if not portal_key and doi:
+    if not config.polimi_proxy and not portal_key and doi:
         resolved_url = await fetcher.resolve_doi(doi)
         if resolved_url:
             detected = PaperFetcher.detect_portal_from_url(resolved_url)
@@ -320,13 +319,15 @@ async def fetch_paper(
                 url = resolved_url
 
     portal = get_portal(portal_key)
+    if config.polimi_proxy and not portal_key:
+        portal = PortalConfig(key="", name="Publisher", base_url="", login_url="", search_url_template="")
     if not portal:
         return (
             f"❌ Could not determine portal. Please specify portal_key.\n"
             f"Available: {', '.join(k for k, _ in list_portal_names())}"
         )
 
-    if not sessions.has_session(portal_key):
+    if not config.polimi_proxy and not sessions.has_session(portal_key):
         return (
             f"❌ Not authenticated to {portal.name}.\n"
             f"Use `authenticate_portal('{portal_key}')` first."

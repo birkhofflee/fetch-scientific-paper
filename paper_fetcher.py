@@ -16,6 +16,7 @@ from bs4 import BeautifulSoup
 
 from content_extractor import ContentExtractor
 from session_manager import SessionManager
+from polimi import PolimiTransport
 
 if TYPE_CHECKING:
     from config import GatewayConfig
@@ -62,6 +63,8 @@ class PaperFetcher:
     def _create_client(self, portal_key: str) -> httpx.AsyncClient:
         """Create an HTTP client with session cookies injected."""
         client = httpx.AsyncClient(
+            transport=PolimiTransport() if self.config.polimi_proxy else None,
+            trust_env=not self.config.polimi_proxy,
             follow_redirects=True,
             timeout=30.0,
             headers={
@@ -254,12 +257,15 @@ class PaperFetcher:
 
         # Resolve DOI to URL if needed
         if doi and not url:
-            url = await self.resolve_doi(doi)
+            doi = doi.removeprefix("https://doi.org/").removeprefix("http://doi.org/")
+            url = f"https://doi.org/{doi}" if self.config.polimi_proxy else await self.resolve_doi(doi)
             if not url:
                 return {"error": f"Could not resolve DOI: {doi}"}
 
         # Try HTML extraction first
         result = await self._fetch_html(portal, url)
+        if result.get("source") == "pdf" or "error" in result:
+            return {**result, "url": url, "doi": doi}
 
         # If HTML extraction got minimal content, try PDF
         if not result.get("fulltext") or len(result.get("fulltext", "")) < 500:
@@ -289,6 +295,11 @@ class PaperFetcher:
             response = await client.get(url)
             response.raise_for_status()
 
+            if response.status_code == 202:
+                return {"error": "Publisher returned HTTP 202 instead of the paper."}
+            if "application/pdf" in response.headers.get("content-type", "").lower() or response.content.startswith(b"%PDF-"):
+                return {**self.extractor.extract_from_pdf(response.content), "source": "pdf"}
+
             # Check if we were redirected to a login page
             final_url = str(response.url).lower()
             if any(kw in final_url for kw in ["login", "sso", "shibboleth", "wayf"]):
@@ -300,6 +311,9 @@ class PaperFetcher:
                 }
 
             extracted = self.extractor.extract_from_html(response.text, portal)
+            metadata = extracted.get("metadata", {})
+            if metadata.get("pdf_url"):
+                metadata["pdf_url"] = urllib.parse.urljoin(str(response.url), metadata["pdf_url"])
             return extracted
 
         except httpx.HTTPStatusError as e:
@@ -340,12 +354,8 @@ class PaperFetcher:
                     link = soup.select_one(selector.strip())
                     if link:
                         pdf_url = link.get("href", "")
-                        if pdf_url and not pdf_url.startswith("http"):
-                            pdf_url = (
-                                portal.base_url.rstrip("/")
-                                + "/"
-                                + pdf_url.lstrip("/")
-                            )
+                        if pdf_url:
+                            pdf_url = urllib.parse.urljoin(str(response.url), pdf_url)
                         break
             except Exception as e:
                 logger.debug(f"PDF link search failed: {e}")
