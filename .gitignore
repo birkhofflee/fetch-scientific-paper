@@ -27,7 +27,8 @@ uv.lock
 .DS_Store
 Thumbs.db
 
-# Claude Research Gateway data (local sessions, keys)
+# Fetch Scientific Paper data (local sessions, keys)
+.fetch-scientific-paper/
 .claude-research/
 *.session
 .session_key

@@ -1,5 +1,5 @@
 """
-Content extractor for Claude Research Gateway.
+Content extractor for Fetch Scientific Paper.
 Extracts readable text from HTML article pages and PDF files.
 """
 
@@ -15,7 +15,7 @@ from bs4 import BeautifulSoup
 if TYPE_CHECKING:
     from portals import PortalConfig
 
-logger = logging.getLogger("claude-research")
+logger = logging.getLogger("fetch-scientific-paper")
 
 
 class ContentExtractor:

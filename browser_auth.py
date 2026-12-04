@@ -15,7 +15,7 @@ if TYPE_CHECKING:
     from portals import PortalConfig
     from config import GatewayConfig
 
-logger = logging.getLogger("claude-research")
+logger = logging.getLogger("fetch-scientific-paper")
 
 
 class BrowserAuthenticator:

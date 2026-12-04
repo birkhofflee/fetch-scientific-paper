@@ -1,8 +1,8 @@
 """
-Claude Research Gateway - MCP Server
+Fetch Scientific Paper - MCP Server
 ====================================
 
-An MCP server that enables Claude to access paywalled scientific papers
+An MCP server that enables MCP clients to access paywalled scientific papers
 through institutional authentication (EZProxy, Shibboleth/SAML).
 
 Tools:
@@ -36,12 +36,12 @@ logging.basicConfig(
     format="%(asctime)s [%(name)s] %(levelname)s: %(message)s",
     stream=sys.stderr,  # MCP requires logging to stderr, NOT stdout
 )
-logger = logging.getLogger("claude-research")
+logger = logging.getLogger("fetch-scientific-paper")
 
 # ──────────────────────── Initialize MCP Server ────────────────────────
 
 mcp = FastMCP(
-    "claude-research-gateway",
+    "fetch-scientific-paper",
     instructions=(
         "Access paywalled scientific papers through institutional authentication. "
         "Supports ACS, SciFinder, Elsevier, Springer, Wiley, IEEE, JSTOR, and PMC."
@@ -405,8 +405,8 @@ async def configure_institution(
 
 
 def main():
-    """Run the Claude Research Gateway MCP server."""
-    logger.info("Starting Claude Research Gateway MCP server...")
+    """Run the Fetch Scientific Paper MCP server."""
+    logger.info("Starting Fetch Scientific Paper MCP server...")
     mcp.run(transport="stdio")
 
 

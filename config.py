@@ -1,5 +1,5 @@
 """
-User configuration for Claude Research Gateway.
+User configuration for Fetch Scientific Paper.
 Handles institution-specific settings and runtime preferences.
 """
 
@@ -13,10 +13,10 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
-logger = logging.getLogger("claude-research")
+logger = logging.getLogger("fetch-scientific-paper")
 
 # Default data directory
-DEFAULT_DATA_DIR = Path.home() / ".claude-research"
+DEFAULT_DATA_DIR = Path.home() / ".fetch-scientific-paper"
 
 
 class InstitutionConfig(BaseModel):
@@ -41,7 +41,7 @@ class GatewayConfig(BaseModel):
         )
     data_dir: str = str(DEFAULT_DATA_DIR)
     rate_limit_seconds: float = 1.0
-    max_content_length: int = 100_000  # ~100k chars for Claude context
+    max_content_length: int = 100_000  # ~100k chars for the client context
     headless_after_first_login: bool = True
     browser_timeout_seconds: int = 300  # 5 min for user to complete login
     default_portals: list[str] = Field(
@@ -67,17 +67,20 @@ class GatewayConfig(BaseModel):
 
 def load_config() -> GatewayConfig:
     """Load configuration from disk, or return defaults."""
-    config_path = DEFAULT_DATA_DIR / "config.json"
+    data_dir = get_data_dir()
+    config_path = data_dir / "config.json"
 
     if config_path.exists():
         try:
             with open(config_path, "r", encoding="utf-8") as f:
                 data = json.load(f)
+            if "FETCH_SCIENTIFIC_PAPER_DATA_DIR" in os.environ:
+                data["data_dir"] = str(data_dir)
             return GatewayConfig(**data)
         except Exception as e:
             logger.warning(f"Failed to load config from {config_path}: {e}")
 
-    return GatewayConfig()
+    return GatewayConfig(data_dir=str(data_dir))
 
 
 def save_config(config: GatewayConfig) -> None:
@@ -92,6 +95,6 @@ def save_config(config: GatewayConfig) -> None:
 
 def get_data_dir() -> Path:
     """Get the data directory, creating it if needed."""
-    data_dir = Path(os.environ.get("CLAUDE_RESEARCH_DATA_DIR", str(DEFAULT_DATA_DIR)))
+    data_dir = Path(os.environ.get("FETCH_SCIENTIFIC_PAPER_DATA_DIR", str(DEFAULT_DATA_DIR)))
     data_dir.mkdir(parents=True, exist_ok=True)
     return data_dir

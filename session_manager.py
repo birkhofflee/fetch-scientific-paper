@@ -1,5 +1,5 @@
 """
-Session manager for Claude Research Gateway.
+Session manager for Fetch Scientific Paper.
 Handles encrypted storage and retrieval of authenticated browser sessions (cookies).
 """
 
@@ -16,7 +16,7 @@ from cryptography.fernet import Fernet
 from config import GatewayConfig, load_config
 from portals import PortalConfig
 
-logger = logging.getLogger("claude-research")
+logger = logging.getLogger("fetch-scientific-paper")
 
 
 class SessionManager:

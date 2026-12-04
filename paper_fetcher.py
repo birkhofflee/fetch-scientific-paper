@@ -1,5 +1,5 @@
 """
-Paper fetcher for Claude Research Gateway.
+Paper fetcher for Fetch Scientific Paper.
 Fetches papers from publisher websites using authenticated sessions.
 """
 
@@ -22,7 +22,7 @@ if TYPE_CHECKING:
     from config import GatewayConfig
     from portals import PortalConfig
 
-logger = logging.getLogger("claude-research")
+logger = logging.getLogger("fetch-scientific-paper")
 
 # Common user agent to avoid bot detection
 USER_AGENT = (
